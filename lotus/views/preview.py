@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.views.generic.base import RedirectView
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import (
     HttpResponse, HttpResponseRedirect,
     HttpResponseBadRequest, HttpResponseForbidden,
@@ -35,7 +36,11 @@ class PreviewTogglerView(RedirectView):
 
         if not url:
             return HttpResponseBadRequest("URL argument 'next' is required.")
-        elif not url.startswith("/"):
+        elif not url.startswith("/") or not url_has_allowed_host_and_scheme(
+            url,
+            allowed_hosts={self.request.get_host()},
+            require_https=self.request.is_secure(),
+        ):
             return HttpResponseBadRequest(
                 "Relative URL for redirection is not allowed."
             )
